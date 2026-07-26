@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pro Assistant</title>
+    <!-- Skrip Resmi Telegram Web App -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        /* Pengaturan Dasar mengikuti Tema Telegram */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Area Konten Utama */
+        .content-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            padding-bottom: 80px; /* Ruang untuk menu bawah */
+        }
+
+        /* Menyembunyikan Tab yang Tidak Aktif */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        h2 {
+            margin-top: 0;
+            color: var(--tg-theme-text-color, #000000);
+            border-bottom: 2px solid var(--tg-theme-button-color, #3390ec);
+            padding-bottom: 10px;
+        }
+
+        /* Desain Elemen Input dan Tombol */
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid var(--tg-theme-hint-color, #ccc);
+            border-radius: 8px;
+            background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            color: var(--tg-theme-text-color, #000);
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--tg-theme-button-color, #3390ec);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+        
+        button:active {
+            opacity: 0.8;
+        }
+
+        /* Desain Khusus Chat (Global Pro) */
+        .chat-box {
+            background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            height: 250px;
+            border-radius: 8px;
+            padding: 10px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .message {
+            max-width: 80%;
+            padding: 10px;
+            border-radius: 12px;
+            font-size: 14px;
+        }
+        .msg-ai {
+            background-color: #e5e5ea;
+            color: #000;
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+        }
+        .msg-user {
+            background-color: var(--tg-theme-button-color, #3390ec);
+            color: var(--tg-theme-button-text-color, #fff);
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+        }
+
+        /* Menu Navigasi Bawah */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: var(--tg-theme-secondary-bg-color, #f1f1f1);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+        }
+
+        .nav-item {
+            text-align: center;
+            font-size: 12px;
+            color: var(--tg-theme-hint-color, #999);
+            cursor: pointer;
+            flex: 1;
+            padding: 5px;
+        }
+
+        .nav-item.active {
+            color: var(--tg-theme-button-color, #3390ec);
+            font-weight: bold;
+        }
+        
+        .nav-icon {
+            font-size: 20px;
+            display: block;
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="content-area">
+        <!-- MENU 1: SHIFT TRACKER -->
+        <div id="shift" class="tab-content active">
+            <h2>🗓️ Shift Tracker</h2>
+            <p style="font-size: 14px;">Masukkan jadwal kerja, shift harian, atau panggilan event Anda di sini.</p>
+            <input type="text" id="shiftInput" placeholder="Contoh: Rabu, Banquet Event jam 15:00">
+            <button onclick="addShift()">Simpan Jadwal</button>
+            <div id="shiftList" style="font-size: 14px; margin-top: 10px;">
+                <i>Belum ada jadwal tersimpan.</i>
+            </div>
+        </div>
+
+        <!-- MENU 2: GLOBAL PRO -->
+        <div id="global" class="tab-content">
+            <h2>🗣️ Global Pro</h2>
+            <p style="font-size: 14px;">Simulasi wawancara & pelayanan Bahasa Inggris.</p>
+            <div class="chat-box" id="chatBox">
+                <div class="message msg-ai">Hello! Let's practice. How would you handle a guest complaining about a cold soup?</div>
+            </div>
+            <input type="text" id="chatInput" placeholder="Ketik balasan Anda (Bahasa Inggris)...">
+            <button onclick="sendMessage()">Kirim Pesan</button>
+        </div>
+
+        <!-- MENU 3: QUICK BRIEF -->
+        <div id="brief" class="tab-content">
+            <h2>⚡ Quick Brief</h2>
+            <p style="font-size: 14px;">Tempel teks panduan atau SOP panjang untuk dirangkum.</p>
+            <textarea id="briefInput" rows="6" placeholder="Tempel teks dokumen panjang di sini..."></textarea>
+            <button onclick="summarizeText()">Rangkum Sekarang</button>
+            <div id="briefResult" style="font-size: 14px; margin-top: 10px; padding: 10px; background: var(--tg-theme-secondary-bg-color, #f4f4f5); border-radius: 8px; display: none;">
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION -->
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="switchTab('shift', this)">
+            <span class="nav-icon">🗓️</span>
+            Tracker
+        </div>
+        <div class="nav-item" onclick="switchTab('global', this)">
+            <span class="nav-icon">🗣️</span>
+            Global Pro
+        </div>
+        <div class="nav-item" onclick="switchTab('brief', this)">
+            <span class="nav-icon">⚡</span>
+            Brief
+        </div>
+    </div>
+
+    <script>
+        // Inisialisasi Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Membuat aplikasi memenuhi layar penuh
+
+        // Fungsi Pindah Menu (Tab)
+        function switchTab(tabId, element) {
+            // Sembunyikan semua konten
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            // Hapus status aktif dari semua tombol menu
+            document.querySelectorAll('.nav-item').forEach(nav => {
+                nav.classList.remove('active');
+            });
+
+            // Tampilkan konten yang dipilih dan beri tanda aktif pada menu
+            document.getElementById(tabId).classList.add('active');
+            element.classList.add('active');
+        }
+
+        // Simulasi Fungsi Shift Tracker
+        function addShift() {
+            const input = document.getElementById('shiftInput');
+            const list = document.getElementById('shiftList');
+            if(input.value.trim() !== "") {
+                if(list.innerHTML.includes('Belum ada')) list.innerHTML = '';
+                list.innerHTML += `<div style="padding: 10px; background: var(--tg-theme-secondary-bg-color, #f4f4f5); margin-bottom: 5px; border-radius: 5px;">✅ ${input.value}</div>`;
+                input.value = "";
+            }
+        }
+
+        // Simulasi Fungsi Global Pro (Chat)
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const box = document.getElementById('chatBox');
+            if(input.value.trim() !== "") {
+                // Pesan User
+                box.innerHTML += `<div class="message msg-user">${input.value}</div>`;
+                input.value = "";
+                box.scrollTop = box.scrollHeight;
+
+                // Balasan Otomatis AI (Simulasi)
+                setTimeout(() => {
+                    box.innerHTML += `<div class="message msg-ai">Excellent response! Your vocabulary is very professional. Let's try another scenario.</div>`;
+                    box.scrollTop = box.scrollHeight;
+                }, 1000);
+            }
+        }
+
+        // Simulasi Fungsi Quick Brief (Rangkuman)
+        function summarizeText() {
+            const input = document.getElementById('briefInput');
+            const result = document.getElementById('briefResult');
+            
+            if(input.value.trim() !== "") {
+                result.style.display = "block";
+                result.innerHTML = `<b>✨ Intisari Dokumen:</b><br><br>1. Selalu utamakan kecepatan respons.<br>2. Perhatikan detail kecil dari permintaan.<br>3. Jaga sikap profesional dalam setiap situasi. <br><br><i>(Catatan: Ini adalah simulasi visual dari tampilan aplikasi)</i>`;
+            }
+        }
+    </script>
+</body>
+</html>
